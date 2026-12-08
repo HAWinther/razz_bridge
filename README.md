@@ -56,6 +56,7 @@ exploitability for the same time.** Worth testing in the Spot Solver (not change
 ## Layout
 
 ```
+TODO.md                    planned work
 tools/export_spots.cpp     sample spots and blueprint ranges from PokerCFR
 tools/solve_pokercfr.cpp   solve them with PokerCFR's subgame solvers
 scripts/make_requests.py   the same spots as Razz Spot Solver requests
