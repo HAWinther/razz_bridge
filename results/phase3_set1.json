@@ -1,0 +1,213 @@
+{
+ "note": "spots 0-3 of phase 1 set 1; fifth street from FifthStreetSubgame (25 iterations); sixth/seventh street re-solved with SixthStreetSubgame (40 iterations): unsafe, safe with the blueprint as reference, safe continual (the fifth-street solve as reference); exploitability by the Spot Solver exact best responses, small bets per hand reaching fifth street",
+ "spots": [
+  {
+   "boards": [
+    [
+     "Q",
+     "9",
+     "4"
+    ],
+    [
+     "A",
+     "K",
+     "3"
+    ]
+   ],
+   "contribution": 2.200000047683716,
+   "fifth_iterations": 25,
+   "hand": 6,
+   "line": "iCc|bc",
+   "range_sizes": [
+    21,
+    38
+   ],
+   "resolve_iterations": 40,
+   "roots": 1521,
+   "roots_never_reached": 0,
+   "roots_tie_skipped": 0,
+   "safe_blueprint": {
+    "best_response_values": [
+     1.762124717758787,
+     -0.9308324112760908
+    ],
+    "exploitability": 0.4156461532413481,
+    "value_seat0": 1.4135579203653748
+   },
+   "safe_continual": {
+    "best_response_values": [
+     1.5488986521625634,
+     -1.3017815015070062
+    ],
+    "exploitability": 0.12355857532777863,
+    "value_seat0": 1.4491983036305747
+   },
+   "seconds": 341.10900193,
+   "seconds_unsafe": 119.175457248,
+   "unsafe": {
+    "best_response_values": [
+     1.4250960644854014,
+     -1.119400775284804
+    ],
+    "exploitability": 0.1528476446002987,
+    "value_seat0": 1.402686746792258
+   }
+  },
+  {
+   "boards": [
+    [
+     "A",
+     "K",
+     "6"
+    ],
+    [
+     "T",
+     "A",
+     "A"
+    ]
+   ],
+   "contribution": 2.200000047683716,
+   "fifth_iterations": 25,
+   "hand": 18,
+   "line": "iCc|bc",
+   "range_sizes": [
+    28,
+    28
+   ],
+   "resolve_iterations": 40,
+   "roots": 1512,
+   "roots_never_reached": 0,
+   "roots_tie_skipped": 0,
+   "safe_blueprint": {
+    "best_response_values": [
+     2.308647502804784,
+     -1.3613428748760215
+    ],
+    "exploitability": 0.4736523139643814,
+    "value_seat0": 1.8731977363996397
+   },
+   "safe_continual": {
+    "best_response_values": [
+     1.790328863050363,
+     -1.5539114182298412
+    ],
+    "exploitability": 0.11820872241026095,
+    "value_seat0": 1.6918920707256042
+   },
+   "seconds": 319.32004781,
+   "seconds_unsafe": 110.363731118,
+   "unsafe": {
+    "best_response_values": [
+     1.7776025218742937,
+     -1.6726378633702434
+    ],
+    "exploitability": 0.05248232925202512,
+    "value_seat0": 1.700405091567885
+   }
+  },
+  {
+   "boards": [
+    [
+     "Q",
+     "3",
+     "J"
+    ],
+    [
+     "K",
+     "2",
+     "9"
+    ]
+   ],
+   "contribution": 0.5,
+   "fifth_iterations": 25,
+   "hand": 30,
+   "line": "ic|kk",
+   "range_sizes": [
+    32,
+    80
+   ],
+   "resolve_iterations": 40,
+   "roots": 1521,
+   "roots_never_reached": 0,
+   "roots_tie_skipped": 0,
+   "safe_blueprint": {
+    "best_response_values": [
+     -0.26011955362931166,
+     0.9443968162521378
+    ],
+    "exploitability": 0.34213863131141303,
+    "value_seat0": -0.4806708704957948
+   },
+   "safe_continual": {
+    "best_response_values": [
+     -0.3204793940668188,
+     0.4994271853472119
+    ],
+    "exploitability": 0.08947389564019655,
+    "value_seat0": -0.39449283052979867
+   },
+   "seconds": 448.146969987,
+   "seconds_unsafe": 161.281353565,
+   "unsafe": {
+    "best_response_values": [
+     -0.33764645219627676,
+     0.46911902439148123
+    ],
+    "exploitability": 0.06573628609760225,
+    "value_seat0": -0.43574143322252124
+   }
+  },
+  {
+   "boards": [
+    [
+     "4",
+     "7",
+     "T"
+    ],
+    [
+     "3",
+     "J",
+     "9"
+    ]
+   ],
+   "contribution": 5.199999809265137,
+   "fifth_iterations": 25,
+   "hand": 34,
+   "line": "iCrrrc|bc",
+   "range_sizes": [
+    12,
+    18
+   ],
+   "resolve_iterations": 40,
+   "roots": 1521,
+   "roots_never_reached": 0,
+   "roots_tie_skipped": 0,
+   "safe_blueprint": {
+    "best_response_values": [
+     4.691126032209016,
+     -3.1358128499301166
+    ],
+    "exploitability": 0.7776565911394495,
+    "value_seat0": 3.9997594955508204
+   },
+   "safe_continual": {
+    "best_response_values": [
+     3.6982776706400786,
+     -3.4777027253082564
+    ],
+    "exploitability": 0.11028747266591096,
+    "value_seat0": 3.6001336073899814
+   },
+   "seconds": 291.03201841,
+   "seconds_unsafe": 99.479215565,
+   "unsafe": {
+    "best_response_values": [
+     3.63008781203839,
+     -3.575338471505451
+    ],
+    "exploitability": 0.027374670266469538,
+    "value_seat0": 3.6020166428191613
+   }
+  }
+ ]
+}

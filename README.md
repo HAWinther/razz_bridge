@@ -152,6 +152,36 @@ Iterations needed (first 8 spots, same judge; `results/phase2_set1_f25.json`, `.
 
 25 iterations get the whole gain; the tools use 25 (about 5 s in the Linux workspace on the Mac).
 
+## Phase 3: safe re-solving (measured; not adopted)
+
+Unsafe re-solving takes both ranges as given; an opponent who played the earlier streets differently can exploit
+that (with the blueprint on fifth street it made 4 of 20 spots worse). Safe re-solving adds a gadget at the root
+of the sixth-street re-solve: the opponent may, with each pair, take an alternative value instead of entering, so
+the re-solved strategy does no worse than a reference against any of the opponent's pairs (Burch, Johanson &
+Bowling 2014; Brown & Sandholm 2017; DeepStack's continual re-solving).
+
+`tools/phase3.cpp` (headers with the gadget in `tools/phase3/`): fifth street from the fifth-street solve (25
+iterations) as now, then sixth and seventh street re-solved with PokerCFR's solver (40 iterations) at every
+sixth-street root, for each protected seat; exploitability by the Spot Solver's exact best responses (the best
+response may deviate on fifth street, which is what the gadget guards against).
+
+| Sixth/seventh-street re-solving (small bets per hand reaching 5th) | spot 0 | 1 | 2 | 3 | mean |
+|---|---|---|---|---|---|
+| Unsafe (as now) | 0.153 | 0.052 | 0.066 | 0.027 | **0.075** |
+| Safe, reference: the blueprint (best-response values against it) | 0.416 | 0.474 | 0.342 | 0.778 | 0.50 |
+| Safe, reference: the fifth-street solve (continual re-solving) | 0.124 | 0.118 | 0.089 | 0.110 | 0.110 |
+
+(The unsafe numbers with PokerCFR's sixth-street solver equal those with the Spot Solver's own re-solves in phase
+2: 0.153 on spot 0 both ways.)
+
+- With the blueprint as the reference, the safety margin is loose (the blueprint is weak on sixth street), many
+  of the opponent's pairs take their alternative, and the re-solve stops playing well against them.
+- With the fifth-street solve as the reference it is much better, but still worse than unsafe on 3 of 4 spots:
+  the fifth-street solve's values (no seventh-street betting) are a tighter but imperfect reference.
+- Since fifth street is solved (phase 2), unsafe re-solving no longer hurts: what the gadget guards against
+  costs less than the gadget itself. So PokerCFR keeps plain re-solving. Not measured: deviations on third and
+  fourth street (no exact judge reaches them); results/phase3_set1.json has the numbers.
+
 ## Layout
 
 ```
@@ -160,6 +190,7 @@ tools/export_spots.cpp     sample spots and blueprint ranges from PokerCFR
 tools/solve_pokercfr.cpp   solve them with PokerCFR's subgame solvers
 tools/blueprint.h          the blueprint from PokerCFR/web/data (as the pages use it)
 tools/phase1.cpp           phases 1-2: exploitability from fifth street with the Spot Solver's engine
+tools/phase3.cpp           phase 3: unsafe against safe re-solving (headers with the gadget in tools/phase3/)
 tools/RazzSubgame5Ref.h    phase 2: the first fifth-street solver (now in PokerCFR, batched)
 tools/bench_subgame5.cpp   the batched solver against it
 tools/test_subgame5.cpp    its check against a simulation, and timing
