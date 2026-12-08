@@ -1,5 +1,5 @@
-#ifndef RAZZSUBGAME5_HEADER
-#define RAZZSUBGAME5_HEADER
+#ifndef RAZZSUBGAME5REF_HEADER
+#define RAZZSUBGAME5REF_HEADER
 
 //=====================================================================================
 // Fifth street solved on the fly: fifth- and sixth-street betting with exact cards; the seventh cards and the
@@ -23,6 +23,7 @@
 #include <atomic>
 #include <cmath>
 #include <future>
+#include <map>
 #include <memory>
 #include <stdexcept>
 #include <vector>
@@ -34,7 +35,7 @@
 
 namespace RAZZ {
 
-  class FifthStreetSubgame {
+  class FifthStreetSubgameRef {
     public:
       struct Spot {
         std::array<std::array<int, 3>, 2> ups;   // each player's three upcards (ranks)
@@ -56,7 +57,7 @@ namespace RAZZ {
       int threads = 1;
       bool dcfr = true;
 
-      FifthStreetSubgame(const RazzFullParams & params, const StreetGraph & later, const Spot & spot,
+      FifthStreetSubgameRef(const RazzFullParams & params, const StreetGraph & later, const Spot & spot,
                          const std::array<std::vector<double>, 2> & pair_likelihood)
         : P(params), G(later), S(spot) {
         n.fill(4);
@@ -70,7 +71,7 @@ namespace RAZZ {
             if(l <= 0 or n[size_t(a)] < 1 + (a == b) or n[size_t(b)] < 1) continue;
             pairs[size_t(p)].push_back({a, b, k, l / (a == b ? 2.0 : 1.0)});
           }
-          if(pairs[size_t(p)].empty()) throw std::runtime_error("FifthStreetSubgame: empty range");
+          if(pairs[size_t(p)].empty()) throw std::runtime_error("FifthStreetSubgameRef: empty range");
         }
         const size_t n0 = pairs[0].size(), n1 = pairs[1].size();
         // Fifth-street folds: K5(h0, h1) = prod_r (n_r)_(t_r)
@@ -214,7 +215,7 @@ namespace RAZZ {
         for(char c : seq) {
           const auto & nd = tree5[size_t(t)];
           const auto k = nd.actions.find(c);
-          if(k == std::string::npos) throw std::runtime_error("FifthStreetSubgame: no node for " + seq);
+          if(k == std::string::npos) throw std::runtime_error("FifthStreetSubgameRef: no node for " + seq);
           t = nd.child[k];
         }
         return t;

@@ -83,7 +83,8 @@ level, initiative, who acts first, the street's betting). Stakes x 10 as in phas
 phase1 --web ../PokerCFR/web/data/strategy --data ../PokerCFR/data --spots 20 --seed 1 --resolve-iterations 40 --threads 2 --out results/phase1_set1_r40.json
 python3 scripts/summarize_phase1.py results/phase1_set1_r40.json
 ```
-Build: `g++ -std=c++20 -O3 -pthread -Itools -Ivendor -I<razz>/engine -I../PokerLibrary -I../PokerCFR/cfr -I../PokerCFR/razz tools/phase1.cpp -o phase1 -lz`.
+Build: `g++ -std=c++20 -O3 -pthread -Itools -Ivendor -I<razz>/engine -I../PokerLibrary -I../PokerCFR/cfr -I../PokerCFR/razz tools/phase1.cpp -o phase1 -lz`
+(the fifth-street solver comes from PokerCFR).
 About 1-4 minutes per spot on 2 cores (40 iterations), 5-10 with 200.
 
 ### Result (20 spots; 20 of 91 sampled hands reach fifth street, 22%)
@@ -135,6 +136,22 @@ Better in all 20 spots (paired improvement 0.44 +- 0.09). The fifth-street solve
 cores. Results: `results/phase2_set1_f100.json`. What is left (0.064) comes from the simplification (no
 seventh-street betting in the fifth-street solve), unconverged iterations and the unsafe re-solving.
 
+**Moved into PokerCFR** (`razz/RazzSubgame5.h`, `razz/RazzResolve.h`; `cfr_razz_full play/selfplay`), then made
+2.3-2.8 times faster by evaluating all endings of a pair of sixth cards in one batch (`tools/bench_subgame5.cpp`
+checks the batched solver against the first version, kept as `tools/RazzSubgame5Ref.h`). Sampling the pairs of
+sixth cards, and single precision in the kernel, were tried and dropped (worse at equal time; drift).
+
+Iterations needed (first 8 spots, same judge; `results/phase2_set1_f25.json`, `..._f50.json`):
+
+| Fifth-street iterations | per hand reaching 5th | solve time (2 cores) |
+|---|---|---|
+| (pages today) | 0.63 +- 0.18 | |
+| 25 | 0.074 +- 0.022 | 1.6 s |
+| 50 | 0.075 +- 0.018 | 3.1 s |
+| 100 | 0.088 +- 0.019 | (11 s before batching) |
+
+25 iterations get the whole gain; the tools use 25 (about 5 s in the Linux workspace on the Mac).
+
 ## Layout
 
 ```
@@ -143,7 +160,8 @@ tools/export_spots.cpp     sample spots and blueprint ranges from PokerCFR
 tools/solve_pokercfr.cpp   solve them with PokerCFR's subgame solvers
 tools/blueprint.h          the blueprint from PokerCFR/web/data (as the pages use it)
 tools/phase1.cpp           phases 1-2: exploitability from fifth street with the Spot Solver's engine
-tools/RazzSubgame5.h       phase 2: the fifth-street solver (FifthStreetSubgame)
+tools/RazzSubgame5Ref.h    phase 2: the first fifth-street solver (now in PokerCFR, batched)
+tools/bench_subgame5.cpp   the batched solver against it
 tools/test_subgame5.cpp    its check against a simulation, and timing
 scripts/make_requests.py   the same spots as Razz Spot Solver requests
 scripts/compare.py         values and exploitability side by side
