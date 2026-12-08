@@ -23,6 +23,7 @@
 
 #include "rank_fifth.h"
 #include "blueprint.h"
+#include "RazzSubgame5.h"
 
 using Game = RAZZ::RazzFullGame;
 using json = nlohmann::json;
@@ -112,6 +113,8 @@ int main(int argc, char ** argv) {
 
   const int nspots = std::stoi(get(opt, "spots", "10"));
   const int skip = std::stoi(get(opt, "skip", "0"));
+  const int fifth_iterations = std::stoi(get(opt, "fifth-iterations", "0"));   // > 0: fifth street from RazzSubgame5.h
+  const bool skip_blueprint_resolve = get(opt, "skip-blueprint-resolve", "0") == "1";
   const int resolve_iterations = std::stoi(get(opt, "resolve-iterations", "40")), exact_iterations = std::stoi(get(opt, "exact-iterations", "0"));
   const int threads = std::stoi(get(opt, "threads", "2"));
   const size_t memory = std::stoul(get(opt, "memory-mb", "6000"));
@@ -178,7 +181,9 @@ int main(int argc, char ** argv) {
     razz::RankFifthSolver solver(spot, "dcfr", memory, 200000000, [] {}, false, true);
     solver.set_threads(threads);
     solver.set_player_updates("alternating");
-    solver.set_update_mode(exact_iterations > 0 ? "parallel_cached" : "serial", memory, false);
+    std::string mode = exact_iterations > 0 ? get(opt, "update-mode", "parallel_cached") : "serial";
+    try { solver.set_update_mode(mode, memory, false); }
+    catch(const std::exception & e) { mode = "serial"; solver.set_update_mode(mode, memory, false); }   // too much memory for cached updates
     const double build_s = seconds_since(t0);
 
     // The blueprint as a policy of the Spot Solver's game
@@ -241,9 +246,10 @@ int main(int argc, char ** argv) {
 
     // Re-solve sixth and seventh street at every sixth-street root (5th-street line x sixth-street cards), with
     // the ranges the blueprint's 5th-street play leaves, and write the solutions into the solver's average table.
-    json q_resolved = nullptr;
-    size_t resolved_roots = 0;
-    if(resolve_iterations > 0) {
+    using Policy = std::function<std::vector<double>(const razz::RankFifthSolver::Block &)>;
+    // Fifth street played by `fifth`, sixth and seventh street re-solved at every sixth-street root
+    auto resolve_with = [&](const Policy & fifth, size_t & resolved_roots) -> json {
+      std::fill(solver.average.begin(), solver.average.end(), razz::RankTableReal(0));
       // Reach of each holding along every 5th-street line, under the blueprint
       std::map<size_t, std::array<std::vector<double>, 2>> reach;   // tree node -> reach per seat
       std::array<std::vector<double>, 2> ones{std::vector<double>(solver.spec.holes[0].size(), 1.0), std::vector<double>(solver.spec.holes[1].size(), 1.0)};
@@ -252,7 +258,7 @@ int main(int argc, char ** argv) {
         if(t.terminal) return;
         if(t.street == 6) { reach[id] = r; return; }
         const auto & b = solver.block(-1, id);
-        const auto pol = blueprint_policy(b);
+        const auto pol = fifth(b);
         const size_t na = t.actions.size();
         for(size_t a = 0; a < na; a++) {
           auto r2 = r;
@@ -299,14 +305,54 @@ int main(int argc, char ** argv) {
       // Roots no one reaches keep zeros in the table: the policy below falls back to the blueprint there
       solver.played_policy = [&](const razz::RankFifthSolver::Block & b) {
         const auto & t = solver.node(b.context, b.node);
-        if(t.street == 5) return blueprint_policy(b);
+        if(t.street == 5) return fifth(b);
         const size_t na = t.actions.size();
         std::vector<double> p(b.n * na);
         double any = 0;
         for(size_t i = 0; i < p.size(); i++) any += (p[i] = double(solver.average[b.offset + i]));
         return any > 0 ? p : blueprint_policy(b);
       };
-      q_resolved = solver.quality();
+      auto q = solver.quality();
+      std::fill(solver.average.begin(), solver.average.end(), razz::RankTableReal(0));
+      return q;
+    };
+    json q_resolved = nullptr, q_fifth = nullptr;
+    size_t resolved_roots = 0, fifth_roots = 0;
+    double fifth_solve_s = 0;
+    if(resolve_iterations > 0 and not skip_blueprint_resolve) q_resolved = resolve_with(blueprint_policy, resolved_roots);
+    if(resolve_iterations > 0 and fifth_iterations > 0) {
+      RAZZ::FifthStreetSubgame::Spot F;
+      for(int q = 0; q < 2; q++) for(int k = 0; k < 3; k++) F.ups[size_t(q)][size_t(k)] = board[size_t(q)][size_t(k)];
+      F.contribution = contribution; F.first = 0; F.bring_in = s.bring_in == f ? 0 : 1;
+      std::array<std::vector<double>, 2> Lk;
+      for(int q = 0; q < 2; q++) {   // the ranges the Spot Solver got: zero where a pair is impossible
+        Lk[size_t(q)] = L[size_t(q)];
+      }
+      const auto tf = Clock::now();
+      RAZZ::FifthStreetSubgame fifth(params, later, F, Lk);
+      fifth.threads = threads;
+      fifth.solve(fifth_iterations);
+      fifth_solve_s = seconds_since(tf);
+      Policy fifth_policy = [&](const razz::RankFifthSolver::Block & b) {
+        const auto & t = solver.node(b.context, b.node);
+        const size_t na = t.actions.size();
+        const Parsed h = parse_history(t.history);
+        const int node = fifth.node5(h.line.count(5) ? h.line.at(5) : "");
+        std::vector<double> out(b.n * na);
+        double pr[3];
+        for(size_t hh = 0; hh < b.n; hh++) {
+          const razz::RankPrivate & hp = solver.spec.holes[size_t(t.actor)][hh];
+          std::vector<int> r2;
+          for(int r = 0; r < 13; r++) for(int c = 0; c < hp.count[size_t(r)]; c++) r2.push_back(r);
+          int k = 0;
+          for(int a = 0; a < 13; a++) for(int bb = a; bb < 13; bb++, k++) if(a == r2[0] and bb == r2[1]) goto found;
+          found:
+          fifth.strategy5(node, k, pr);
+          for(size_t a = 0; a < na; a++) out[hh * na + a] = pr[a];
+        }
+        return out;
+      };
+      q_fifth = resolve_with(fifth_policy, fifth_roots);
     }
     const double resolved_s = seconds_since(t0);
 
@@ -317,10 +363,11 @@ int main(int argc, char ** argv) {
       std::fill(solver.average.begin(), solver.average.end(), razz::RankTableReal(0));
       for(int it = 1; it <= exact_iterations; it++) {
         solver.iteration();
-        if(it == exact_iterations or ((it & (it - 1)) == 0 and it >= 64)) {
+        if(it == exact_iterations or ((it & (it - 1)) == 0 and it >= 16)) {
           auto q = solver.quality();
           curve.push_back({{"iterations", it}, {"exploitability", q["exploitability_chips"].get<double>() / SCALE}, {"seconds", seconds_since(t0)}});
           q_exact = q;
+          std::cerr << "  exact " << it << " it: exploitability " << curve.back()["exploitability"] << " (" << seconds_since(t0) << " s)\n";
         }
       }
     }
@@ -335,11 +382,14 @@ int main(int argc, char ** argv) {
               {"blueprint", summary(q_blueprint)},
               {"resolved", q_resolved.is_null() ? json(nullptr) : summary(q_resolved)}, {"resolve_iterations", resolve_iterations},
               {"resolved_roots", resolved_roots},
+              {"fifth", q_fifth.is_null() ? json(nullptr) : summary(q_fifth)}, {"fifth_iterations", fifth_iterations},
+              {"seconds_fifth_solve", fifth_solve_s},
               {"exact", q_exact.is_null() ? json(nullptr) : summary(q_exact)}, {"exact_curve", curve},
-              {"information_sets", solver.information_sets}, {"seconds_build", build_s}, {"seconds_blueprint", blueprint_s - build_s},
+              {"information_sets", solver.information_sets}, {"update_mode", mode}, {"seconds_build", build_s}, {"seconds_blueprint", blueprint_s - build_s},
               {"seconds_resolve", resolved_s - blueprint_s}, {"seconds", seconds_since(t0)}};
     std::cerr << "  exploitability (small bets per hand reaching 5th): blueprint " << r["blueprint"]["exploitability"]
               << ", 6th+7th re-solved " << (r["resolved"].is_null() ? json("-") : r["resolved"]["exploitability"])
+              << ", 5th solved + 6th/7th re-solved " << (r["fifth"].is_null() ? json("-") : r["fifth"]["exploitability"]) << " (5th solve " << fifth_solve_s << " s)"
               << ", exact solve " << (r["exact"].is_null() ? json("-") : r["exact"]["exploitability"]) << " (" << r["seconds"] << " s)\n";
     results.push_back(r);
     std::ofstream(out_path) << json{{"hands_sampled", hands}, {"hands_reaching_fifth", int(results.size())}, {"spots", results}}.dump(1) << "\n";

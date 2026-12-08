@@ -109,6 +109,32 @@ Exploitability (half the sum of the two best responses' gains), small bets:
 So **phase 2 (fifth street solved exactly during play) is worth up to about 0.1 small bets per hand**, by far
 the largest gain measured so far.
 
+## Phase 2: fifth street solved during play (first version, done)
+
+`tools/RazzSubgame5.h` (`FifthStreetSubgame`) solves from the start of fifth street, for the ranges the blueprint
+gives: fifth- and sixth-street betting with every card exact (both players' down pairs, all 169 pairs of sixth
+cards, card removal), then the seventh cards and the showdown **without seventh-street betting** (in play, sixth
+and seventh street are re-solved anyway; this solve is for the fifth-street decisions). Discounted CFR,
+alternating updates, seventh-card showdowns with `RankRemovalKernel.h`, the pairs of sixth cards in parallel.
+
+Check (`tools/test_subgame5.cpp`): the solver's exact expected value under uniform play against a 3-million-hand
+simulation with real cards: 0.18363 vs 0.18362 +- 0.003. Speed: 0.46 s per iteration on 1 core, 0.24 s on 2
+(cloud machine; a spot with fairly wide ranges).
+
+Measured like phase 1 (`phase1 ... --fifth-iterations 100 --skip-blueprint-resolve 1`): fifth street played by
+this solve (100 iterations), then sixth and seventh street re-solved as the pages do (40 iterations), judged by
+the Spot Solver's exact best responses on the same 20 spots:
+
+| From fifth street on (small bets) | per hand reaching 5th | per hand |
+|---|---|---|
+| Blueprint | 0.61 +- 0.08 | 0.13 |
+| As the pages play (blueprint 5th, 6th/7th re-solved) | 0.50 +- 0.10 | 0.11 |
+| **5th solved (100 iterations), 6th/7th re-solved** | **0.064 +- 0.015** | **0.014** |
+
+Better in all 20 spots (paired improvement 0.44 +- 0.09). The fifth-street solve took 6-23 s (median 11) on 2
+cores. Results: `results/phase2_set1_f100.json`. What is left (0.064) comes from the simplification (no
+seventh-street betting in the fifth-street solve), unconverged iterations and the unsafe re-solving.
+
 ## Layout
 
 ```
@@ -116,7 +142,9 @@ TODO.md                    planned work
 tools/export_spots.cpp     sample spots and blueprint ranges from PokerCFR
 tools/solve_pokercfr.cpp   solve them with PokerCFR's subgame solvers
 tools/blueprint.h          the blueprint from PokerCFR/web/data (as the pages use it)
-tools/phase1.cpp           phase 1: exploitability from fifth street with the Spot Solver's engine
+tools/phase1.cpp           phases 1-2: exploitability from fifth street with the Spot Solver's engine
+tools/RazzSubgame5.h       phase 2: the fifth-street solver (FifthStreetSubgame)
+tools/test_subgame5.cpp    its check against a simulation, and timing
 scripts/make_requests.py   the same spots as Razz Spot Solver requests
 scripts/compare.py         values and exploitability side by side
 scripts/summarize_phase1.py  phase 1 means and standard errors
