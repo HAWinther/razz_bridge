@@ -45,13 +45,23 @@ Convergence (1000 iterations, 1 thread, medians):
 | PokerCFR | 5e-5 small bets | 20 s | 5e-5 | 1.0 s |
 | Spot Solver | 6e-4 | 8 s | 1.5e-3 | 0.8 s |
 
-PokerCFR converges much faster per iteration (it reaches the Spot Solver's 1000-iteration accuracy after
-about 400 iterations), while each Spot Solver iteration is about 2.5 times faster, so on sixth street they
-are about even in time. The likely reason for the slower convergence: the Spot Solver updates both players
-from the same strategy (it stages the updates and commits them together), while PokerCFR alternates (the
-second player's update already sees the first player's new strategy). Alternating updates are known to
-converge much faster with CFR. **If that is the reason, the Spot Solver could get both: about 10x lower
-exploitability for the same time.** Worth testing in the Spot Solver (not changed here).
+With the Spot Solver as it was then (commit 5b52901), PokerCFR converged much faster per iteration. The
+reason: the Spot Solver updated both players from the same strategy, while PokerCFR updates them one after
+the other.
+
+**After the fix** (Spot Solver commit 7d8a133, "transactional alternating DCFR updates"), the same 20 spots
+again (`results/set1_spot_alternating/`, `results/set1_comparison_alternating.md`): all 20 still agree with
+PokerCFR (largest difference 0.84 of the bound), and the Spot Solver now converges like PokerCFR, in the same
+time as before:
+
+| Median, 1000 iterations, 1 thread | Sixth street: exploitability | time | Seventh street: exploitability | time |
+|---|---|---|---|---|
+| Spot Solver before (simultaneous updates) | 6.4e-4 small bets | 7.8 s | 1.5e-3 | 0.8 s |
+| **Spot Solver after (alternating updates)** | **5.3e-5** (12x lower) | 7.6 s | **5.4e-5** (28x lower) | 0.9 s |
+| PokerCFR | 5.3e-5 | 20 s | 4.9e-5 | 1.0 s |
+
+So the Spot Solver is now about 2.5 times faster than PokerCFR for the same accuracy on sixth street, which is
+what the PokerCFR speed-ups in `TODO.md` should close and pass.
 
 ## Layout
 
