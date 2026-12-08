@@ -1,0 +1,67 @@
+# razz_bridge
+
+Experiments that use **PokerCFR** (`../PokerCFR`, whole-hand heads-up limit razz) and the **Razz Spot Solver**
+(`~/Claude/razz`, exact solving of one spot from fifth street on) together. Neither repository is changed:
+the code here reads them. What proves useful can later move into one of them as a clean change.
+
+The plan (phases 0-5) is on the whiteboard "Improving PokerCFR with the Razz Spot Solver".
+
+## Phase 0: do the two solvers agree? (done)
+
+`scripts/run_phase0.sh` does all of it:
+
+1. `tools/export_spots.cpp` plays hands with PokerCFR's blueprint (abstraction v2, 11.2B iterations) and
+   stops at the start of sixth or seventh street. For each player it computes the likelihood of their actions
+   so far for each of the 91 pairs of down cards (Bayes on the blueprint), exactly as the browser pages do.
+   Output: `spots/<set>.json` (boards, contributions, the line, both likelihood vectors, the actual cards).
+2. `tools/solve_pokercfr.cpp` solves each spot with PokerCFR's subgame solvers (`RazzSubgame6.h` for sixth
+   street, `RazzSubgame.h` for seventh) and records seat 0's value and the exploitability after 50-1000
+   iterations.
+3. `scripts/make_requests.py` writes the same spots as Spot Solver requests and `razz-engine solve` solves
+   them (1000 iterations, Discounted CFR in both).
+4. `scripts/compare.py` compares the two.
+
+### Mapping between the two
+
+| | PokerCFR | Spot Solver request |
+|---|---|---|
+| Stakes | ante 0.2, bring-in 0.3, bets 1 / 2, cap 4 (small bets) | everything x 10 in integer chips: `bet` 20, `bet_cap` 4, `paid` = 10 x contribution |
+| Seats | player 0 / 1 of the hand | seat 0 = the player who acts first on the street. Both use the same order (unpaired before paired, then highest card down); on equal boards PokerCFR's first actor (not the bring-in) is put in seat 0, which is the Spot Solver's tie rule |
+| Ranges | likelihood L(pair) times the card combinations | `weight` = L(pair) per physical combination (`per-physical-combination`); the engine applies the combinations. Likelihoods are scaled to max 1 and those below 1e-9 dropped, in both |
+| Seventh street | hands as 3-card multisets, weight (L_ab + L_ac + L_bc) / 3 | one entry per (pair, seventh card), weight L(pair). The same game: payoffs depend on the multiset only |
+| Values | seat 0's net value (incl. what is already in the pot) | `value_seat0` / 10 |
+
+### Result (set1: 10 sixth-street and 10 seventh-street spots)
+
+**All 20 spots agree.** Two solutions of the same zero-sum game can differ in value by at most twice the sum of
+their exploitabilities; the largest difference is 0.92 of that bound, most are far inside it. Typical
+differences are 1e-4 to 1e-3 small bets on values of 0.1-8 small bets. So the rules (acting order, betting
+caps, showdowns, card removal) and the range conventions match. Details: `results/set1_comparison.md`.
+
+Convergence (1000 iterations, 1 thread, medians):
+
+| | Sixth street: exploitability | time | Seventh street: exploitability | time |
+|---|---|---|---|---|
+| PokerCFR | 5e-5 small bets | 20 s | 5e-5 | 1.0 s |
+| Spot Solver | 6e-4 | 8 s | 1.5e-3 | 0.8 s |
+
+PokerCFR converges much faster per iteration (it reaches the Spot Solver's 1000-iteration accuracy after
+about 400 iterations), while each Spot Solver iteration is about 2.5 times faster, so on sixth street they
+are about even in time. The likely reason for the slower convergence: the Spot Solver updates both players
+from the same strategy (it stages the updates and commits them together), while PokerCFR alternates (the
+second player's update already sees the first player's new strategy). Alternating updates are known to
+converge much faster with CFR. **If that is the reason, the Spot Solver could get both: about 10x lower
+exploitability for the same time.** Worth testing in the Spot Solver (not changed here).
+
+## Layout
+
+```
+tools/export_spots.cpp     sample spots and blueprint ranges from PokerCFR
+tools/solve_pokercfr.cpp   solve them with PokerCFR's subgame solvers
+scripts/make_requests.py   the same spots as Razz Spot Solver requests
+scripts/compare.py         values and exploitability side by side
+scripts/run_phase0.sh      everything above
+spots/                     exported spots
+results/                   results and comparisons
+vendor/json.hpp            nlohmann/json (MIT), as in the Spot Solver
+```
