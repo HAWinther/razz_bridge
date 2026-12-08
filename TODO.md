@@ -1,6 +1,10 @@
 # TODO
 
-## Faster sixth/seventh-street subgame solver in PokerCFR (not started)
+## Faster sixth/seventh-street subgame solver in PokerCFR (done: items 1 and 3, PokerCFR f7e85ab)
+
+Result: C++ 6x faster per iteration (23 -> 3.9 ms), 7.8x with 2 threads; browser 3x (42 -> 14 ms); the pages
+now use 120 iterations instead of 40. See `tools/speedup/README.md`. Not done: item 2 (mostly superseded),
+item 4 (fewer iterations), and the seventh-street-only solver (`RazzSubgame.h`, already fast).
 
 Profile (one sixth-street spot, `RazzSubgame6.h`): 23 ms per iteration, single-threaded; compiler flags make
 no difference. About 90% of the time is in `terminal()`: the 153 seventh-street showdown/fold endings each
