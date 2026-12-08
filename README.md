@@ -63,14 +63,63 @@ time as before:
 So the Spot Solver is now about 2.5 times faster than PokerCFR for the same accuracy on sixth street, which is
 what the PokerCFR speed-ups in `TODO.md` should close and pass.
 
+## Phase 1: what does PokerCFR's simplified play cost from fifth street on? (done)
+
+`tools/phase1.cpp` plays hands with the blueprint until fifth street (every hand that gets there becomes a
+spot, so the spots follow the blueprint's own play), takes both players' ranges from the blueprint, and builds
+the exact fifth-to-seventh-street game with the Razz Spot Solver's engine (its headers included unchanged).
+With the engine's exact best responses it measures:
+
+- **blueprint**: the blueprint playing 5th, 6th and 7th street;
+- **resolved**: what the browser pages play: the blueprint on 5th street, then 6th and 7th street re-solved
+  for every 5th-street line and pair of sixth-street cards (up to ~700 re-solves per spot, with the ranges the
+  blueprint's 5th-street play leaves), 40 iterations like the pages, or 200.
+
+The blueprint is the one the pages use (`PokerCFR/web/data/strategy`, probabilities in 1/250), mapped onto the
+Spot Solver's game by rebuilding PokerCFR's information set for every node and holding (board classes, pot
+level, initiative, who acts first, the street's betting). Stakes x 10 as in phase 0.
+
+```sh
+phase1 --web ../PokerCFR/web/data/strategy --data ../PokerCFR/data --spots 20 --seed 1 --resolve-iterations 40 --threads 2 --out results/phase1_set1_r40.json
+python3 scripts/summarize_phase1.py results/phase1_set1_r40.json
+```
+Build: `g++ -std=c++20 -O3 -pthread -Itools -Ivendor -I<razz>/engine -I../PokerLibrary -I../PokerCFR/cfr -I../PokerCFR/razz tools/phase1.cpp -o phase1 -lz`.
+About 1-4 minutes per spot on 2 cores (40 iterations), 5-10 with 200.
+
+### Result (20 spots; 20 of 91 sampled hands reach fifth street, 22%)
+
+Exploitability (half the sum of the two best responses' gains), small bets:
+
+| From fifth street on | per hand reaching 5th | per hand |
+|---|---|---|
+| Blueprint | 0.61 +- 0.08 | 0.13 +- 0.02 |
+| **As the pages play** (6th/7th re-solved, 40 iterations) | **0.50 +- 0.10** | **0.11 +- 0.02** |
+| 6th/7th re-solved with 200 iterations (first 8 spots; 40 iterations: 0.63) | 0.62 +- 0.18 | |
+
+- **Fifth street is where PokerCFR loses most.** About 0.11 small bets per hand, roughly ten times the
+  whole-hand bound measured earlier (>= 0.013; that responder could not see the cards precisely, so it missed
+  this). Re-solving 6th and 7th street only removes about a fifth of the blueprint's loss, and more re-solve
+  iterations change nothing (0.631 -> 0.624): what remains is the blueprint's own fifth-street play.
+- **Unsafe re-solving can make things worse**: in 4 of 20 spots the re-solved play is more exploitable than the
+  blueprint (e.g. 1.15 -> 1.65), because the re-solve trusts ranges an opponent can shape by playing 5th street
+  differently. Phase 3 (safe re-solving) addresses this.
+- The spread is large (0.001 to 1.65 per spot): 20 spots give the size, not a precise number.
+- Third and fourth street are not measured here (no exact solver reaches them).
+
+So **phase 2 (fifth street solved exactly during play) is worth up to about 0.1 small bets per hand**, by far
+the largest gain measured so far.
+
 ## Layout
 
 ```
 TODO.md                    planned work
 tools/export_spots.cpp     sample spots and blueprint ranges from PokerCFR
 tools/solve_pokercfr.cpp   solve them with PokerCFR's subgame solvers
+tools/blueprint.h          the blueprint from PokerCFR/web/data (as the pages use it)
+tools/phase1.cpp           phase 1: exploitability from fifth street with the Spot Solver's engine
 scripts/make_requests.py   the same spots as Razz Spot Solver requests
 scripts/compare.py         values and exploitability side by side
+scripts/summarize_phase1.py  phase 1 means and standard errors
 scripts/run_phase0.sh      everything above
 spots/                     exported spots
 results/                   results and comparisons
