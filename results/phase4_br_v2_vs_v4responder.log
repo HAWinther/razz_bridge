@@ -1,0 +1,24 @@
+Razz, all streets, heads-up limit (ante 0.2, bring-in 0.3, small bet 1, cap 4, big bet 2), abstraction v2 (30/24 buckets, made/dead-cards features), 11200000000 iterations
+  best response with abstraction v4 (40/24 buckets, the opponent's fourth-street board exactly, made/dead-cards features): 3 rounds of 50000000 sampled hands, gains measured on 20000000 fresh hands
+  best response as player 0, round 1: gain 0.0096 +- 0.0002 small bets/hand (83307 information sets changed, 285 s)
+  best response as player 0, round 2: gain 0.0121 +- 0.0002 small bets/hand (108619 information sets changed, 290 s)
+  best response as player 0, round 3: gain 0.0128 +- 0.0002 small bets/hand (125816 information sets changed, 285 s)
+  best response as player 1, round 1: gain 0.0095 +- 0.0001 small bets/hand (83255 information sets changed, 271 s)
+  best response as player 1, round 2: gain 0.0117 +- 0.0002 small bets/hand (108841 information sets changed, 284 s)
+  best response as player 1, round 3: gain 0.0132 +- 0.0002 small bets/hand (125947 information sets changed, 273 s)
+  exploitability >= 0.0130 +- 0.0001 small bets per hand
+  where the gain comes from (street, the responder's hand, what it does differently):
+    0.0020   16%  Seventh street, 4 low cards, folds instead
+    0.0015   11%  Seventh street, 3 or fewer low cards, folds instead
+    0.0012    9%  Fifth street, 3 or fewer low cards, checks/calls instead
+    0.0009    7%  Sixth street, 3 or fewer low cards, checks/calls instead
+    0.0009    7%  Sixth street, 4 low cards, checks/calls instead
+    0.0009    7%  Sixth street, 3 or fewer low cards, folds instead
+    0.0009    7%  Seventh street, 4 low cards, bets/raises instead
+    0.0007    5%  Fourth street, 3 or fewer low cards, bets/raises instead
+    0.0007    5%  Seventh street, 4 low cards, checks/calls instead
+    0.0006    4%  Seventh street, 3 or fewer low cards, checks/calls instead
+    0.0005    4%  Fourth street, 3 or fewer low cards, checks/calls instead
+    0.0004    3%  Seventh street, 3 or fewer low cards, bets/raises instead
+    0.0004    3%  Fifth street, 3 or fewer low cards, folds instead
+    0.0004    3%  Seventh street, made low (5+ cards A-8), checks/calls instead

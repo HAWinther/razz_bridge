@@ -202,3 +202,13 @@ spots/                     exported spots
 results/                   results and comparisons
 vendor/json.hpp            nlohmann/json (MIT), as in the Spot Solver
 ```
+
+## Phase 4: a finer fourth street (abstraction v4, in PokerCFR)
+
+v4 is v2 with fourth street refined: 40 buckets and the opponent's two upcards exactly (60 million information sets,
+1.4 GB). A best response with v4's information against the v2 blueprint (11.2 billion iterations, 3 x 50 million
+hands; `results/phase4_br_v2_vs_v4responder.log`) finds exploitability >= 0.0130 small bets per hand, of which about
+0.0013-0.0015 on fourth street (a v3 responder found 0.0004). A lower bound, but small next to the gains from solving
+fifth street on in play (Phase 2: 0.61 -> 0.07 per hand reaching fifth street). Next: the overnight v4 solve
+(`ABSTRACTION=v4 BR_ABSTRACTION=v4 OUT=razz_v4 EXPORT=0 tools/solve_razz.sh 8 8`), then head-to-head against v2.
+
