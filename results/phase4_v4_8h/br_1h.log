@@ -1,0 +1,22 @@
+Razz, all streets, heads-up limit (ante 0.2, bring-in 0.3, small bet 1, cap 4, big bet 2), abstraction v4 (40/24 buckets, the opponent's fourth-street board exactly, made/dead-cards features), 2150746196 iterations
+  best response with abstraction v4 (40/24 buckets, the opponent's fourth-street board exactly, made/dead-cards features): 3 rounds of 50000000 sampled hands, gains measured on 20000000 fresh hands
+  best response as player 0, round 1: gain 0.0072 +- 0.0001 small bets/hand (86702 information sets changed, 66 s)
+  best response as player 0, round 2: gain 0.0090 +- 0.0002 small bets/hand (112744 information sets changed, 67 s)
+  best response as player 0, round 3: gain 0.0102 +- 0.0002 small bets/hand (130310 information sets changed, 68 s)
+  best response as player 1, round 1: gain 0.0071 +- 0.0001 small bets/hand (86518 information sets changed, 66 s)
+  best response as player 1, round 2: gain 0.0091 +- 0.0002 small bets/hand (112800 information sets changed, 67 s)
+  best response as player 1, round 3: gain 0.0101 +- 0.0002 small bets/hand (130635 information sets changed, 67 s)
+  exploitability >= 0.0102 +- 0.0001 small bets per hand
+  where the gain comes from (street, the responder's hand, what it does differently):
+    0.0018   18%  Seventh street, 4 low cards, folds instead
+    0.0013   13%  Seventh street, 3 or fewer low cards, folds instead
+    0.0013   12%  Fifth street, 3 or fewer low cards, checks/calls instead
+    0.0009    9%  Seventh street, 4 low cards, bets/raises instead
+    0.0009    8%  Sixth street, 3 or fewer low cards, checks/calls instead
+    0.0008    8%  Sixth street, 4 low cards, checks/calls instead
+    0.0007    7%  Sixth street, 3 or fewer low cards, folds instead
+    0.0005    5%  Seventh street, 4 low cards, checks/calls instead
+    0.0004    4%  Fifth street, 3 or fewer low cards, folds instead
+    0.0004    4%  Seventh street, 3 or fewer low cards, bets/raises instead
+    0.0004    4%  Seventh street, 3 or fewer low cards, checks/calls instead
+    0.0003    3%  Seventh street, made low (5+ cards A-8), checks/calls instead

@@ -212,3 +212,10 @@ hands; `results/phase4_br_v2_vs_v4responder.log`) finds exploitability >= 0.0130
 fifth street on in play (Phase 2: 0.61 -> 0.07 per hand reaching fifth street). Next: the overnight v4 solve
 (`ABSTRACTION=v4 BR_ABSTRACTION=v4 OUT=razz_v4 EXPORT=0 tools/solve_razz.sh 8 8`), then head-to-head against v2.
 
+### Result: the 8-hour v4 solve (`results/phase4_v4_8h/`)
+
+19.7 billion iterations (8 hours, about 700k iterations/s). Head to head against the v2 blueprint (20 million deals):
+**v4 wins +0.0021 +- 0.0005 small bets per hand**. Best response with v4's information: exploitability >= 0.0102 (1 h),
+0.0104 (2 h), 0.0106 (4 h), 0.0113 (8 h), against 0.0130 for v2; no fourth-street gain remains in the breakdown (the
+rest is on 5th-7th street, which the pages re-solve). The pages now use v4 (web data 6.9 -> 13 MB).
+
